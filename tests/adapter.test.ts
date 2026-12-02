@@ -77,6 +77,15 @@ describe("official Proxmox adapter", () => {
     expect(model.capabilities.disk).toBe("disabled");
     expect(model.metrics.disk).toBeUndefined();
   });
+  it("retains memory readings above 100 percent when deriving used bytes", () => {
+    const s = states();
+    s["sensor.vm_max_memory"] = state("10", "GiB");
+    s["sensor.vm_memory_percentage"] = state("100.53", "%");
+    const memory = normalizeVm(discoverVm(registry(), "vm"), s).metrics.memory;
+    expect(memory?.availability).toBe("available");
+    expect(memory?.percentage).toBeCloseTo(100.53);
+    expect(memory?.value).toBeCloseTo(10 * 1024 ** 3 * 1.0053);
+  });
   it("never guesses based on entity names or crosses config entries", () => {
     const r = registry();
     r.entities = [

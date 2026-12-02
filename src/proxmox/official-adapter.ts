@@ -153,6 +153,7 @@ function reading(
   states: Record<string, HaState>,
   unit: VmMetric["unit"],
   now: number,
+  allowAboveHundred = false,
 ): number | null {
   if (!entity || entity.disabled_by) return null;
   const state = states[entity.entity_id];
@@ -177,7 +178,7 @@ function reading(
   const value = factor === undefined ? NaN : n * factor;
   return Number.isFinite(value) &&
     value >= 0 &&
-    (unit !== "percent" || value <= 100)
+    (unit !== "percent" || allowAboveHundred || value <= 100)
     ? value
     : null;
 }
@@ -242,6 +243,7 @@ export function normalizeVm(
           states,
           "percent",
           now,
+          true, // Proxmox host memory can exceed the VM limit due to overhead.
         );
         if (
           !binding.overrides.memory &&
