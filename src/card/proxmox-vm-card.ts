@@ -5,6 +5,7 @@ import { VmController, type ActionResult } from "../ha/vm-controller";
 import { LitElement, css, html, nothing } from "lit";
 import {
   formatBytes,
+  formatMemory,
   formatPercentage,
   formatUptime,
 } from "../infrastructure/format";
@@ -239,7 +240,7 @@ export class ProxmoxVmCard extends LitElement {
         ${available && showPercentage && key !== "cpu" && percentage !== undefined && ["memory", "disk"].includes(key) ? html`<span class="percentage">${formatPercentage(percentage)}</span>` : nothing}
       </div>
       <div class="value">
-        ${available ? (key === "cpu" ? formatPercentage(value) : html`${formatBytes(value)}${metric.total !== undefined ? html`<span class="total"> / ${formatBytes(metric.total)}</span>` : nothing}`) : "Unavailable"}
+        ${available ? (key === "cpu" ? formatPercentage(value) : html`${key === "memory" ? formatMemory(value) : formatBytes(value)}${metric.total !== undefined ? html`<span class="total"> / ${key === "memory" ? formatMemory(metric.total) : formatBytes(metric.total)}</span>` : nothing}`) : "Unavailable"}
       </div>
       ${available && showBar && percentage !== undefined && ["cpu", "memory", "disk"].includes(key) ? html`<progress max="100" value=${Math.min(100, Math.max(0, percentage))} aria-label=${`${label} utilization`}></progress>` : nothing}
       ${!available && showBar && ["cpu", "memory", "disk"].includes(key) ? html`<div class="unavailable-bar" role="img" aria-label=${`${label} utilization unavailable`}></div>` : nothing}

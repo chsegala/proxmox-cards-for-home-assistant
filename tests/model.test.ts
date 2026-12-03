@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatBytes,
+  formatMemory,
   formatPercentage,
   formatUptime,
 } from "../src/infrastructure/format";
@@ -107,4 +108,9 @@ describe("normalized capabilities", () => {
       }),
     ).not.toThrow();
   });
+});
+
+it("formats VM memory in binary units", () => {
+  expect(formatMemory(10 * 1024 ** 3)).toBe("10 GiB");
+  expect(formatMemory(7.47 * 1024 ** 3)).toBe("7.47 GiB");
 });

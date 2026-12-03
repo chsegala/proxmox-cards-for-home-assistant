@@ -13,6 +13,16 @@ export function formatBytes(value: number): string {
       : Math.min(Math.floor(Math.log10(value) / 3), units.length - 1);
   return `${Number((value / 1000 ** index).toFixed(index === 0 ? 0 : 1))} ${units[index]}`;
 }
+/** Binary units for VM memory, matching Proxmox. */
+export function formatMemory(value: number): string {
+  if (!Number.isFinite(value) || value < 0) return "Unavailable";
+  const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+  const index =
+    value === 0
+      ? 0
+      : Math.min(Math.floor(Math.log2(value) / 10), units.length - 1);
+  return `${Number((value / 1024 ** index).toFixed(index === 0 ? 0 : 2))} ${units[index]}`;
+}
 export function formatUptime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "Unavailable";
   const minutes = Math.floor(seconds / 60),

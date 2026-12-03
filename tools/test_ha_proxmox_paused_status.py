@@ -10,10 +10,10 @@ spec.loader.exec_module(patcher)
 
 class PatchTests(unittest.TestCase):
     def evaluate(self, status, qmpstatus, error=None):
-        vm = {'vmid': 603, 'status': status}
+        vm = {'vmid': 603, 'status': status, 'mem': 10800000000}
         qemu = Mock()
         qemu.get.return_value = [vm]
-        qemu.return_value.status.current.get.return_value = {'qmpstatus': qmpstatus}
+        qemu.return_value.status.current.get.return_value = {'qmpstatus': qmpstatus, 'mem': 8000000000}
         if error:
             qemu.return_value.status.current.get.side_effect = error
         obj = Mock()
@@ -23,6 +23,9 @@ class PatchTests(unittest.TestCase):
         exec(source, namespace)
         result = namespace['fetch'](obj, {'node': 'pve01'})
         return result[0], qemu
+
+    def test_memory_uses_guest_status_instead_of_host_summary(self):
+        self.assertEqual(self.evaluate('running', 'running')[0]['mem'], 8000000000)
 
     def test_paused_and_suspended(self):
         for state in ('paused', 'suspended'):

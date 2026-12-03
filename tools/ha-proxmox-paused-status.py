@@ -24,6 +24,8 @@ NEW = '''        vms = self.proxmox.nodes(node[CONF_NODE]).qemu.get() or []
                 # Fail this node's refresh rather than publish a misleading state.
                 # The coordinator marks its entities unavailable and retries polling.
                 raise
+            # Detailed status reports guest RAM; the summary can report host RSS.
+            vm["mem"] = current["mem"]
             vm["qmpstatus"] = current.get("qmpstatus")
             if vm["qmpstatus"] in {"paused", "suspended"}:
                 vm["status"] = "suspended"
