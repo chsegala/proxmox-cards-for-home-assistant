@@ -63,7 +63,9 @@ describe("card presentation", () => {
       root.querySelector('[aria-label="Memory"] .metric-heading .percentage')
         ?.textContent,
     ).toBe("39%");
-    expect(root.textContent).toContain("cumulative totals");
+    expect(root.querySelector(".network")?.getAttribute("title")).toBe(
+      "Cumulative network totals",
+    );
     expect(root.querySelector("details button")?.textContent?.trim()).toBe(
       "Force Stop",
     );
@@ -166,4 +168,44 @@ it("applies presentation-only title and metric/action visibility", async () => {
   expect(
     element.shadowRoot!.querySelector("footer")?.textContent,
   ).not.toContain("Reboot");
+});
+
+it("ignores saved disk configuration and never renders disks", async () => {
+  const element = await card();
+  element.setConfig({
+    type: "custom:proxmox-vm-card",
+    device: "device",
+    metrics: { disk: true },
+    disk_percentage: true,
+    filesystems: [
+      { mountpoint: "/", disk: "sensor.used", diskTotal: "sensor.total" },
+    ],
+  });
+  await element.updateComplete;
+  expect(element.shadowRoot!.querySelector('[aria-label="Disk"]')).toBeNull();
+  expect(element.shadowRoot!.textContent).not.toContain("Filesystem");
+  expect(
+    element.shadowRoot!.querySelector('[aria-label="Memory"]'),
+  ).not.toBeNull();
+});
+
+it("shows separate read/write totals and supports hiding Disk I/O", async () => {
+  const element = await card();
+  expect(element.shadowRoot!.querySelector(".disk-io")?.textContent).toContain(
+    "7.6 GB",
+  );
+  expect(element.shadowRoot!.querySelector(".disk-io")?.textContent).toContain(
+    "23.8 GB",
+  );
+  expect(
+    element.shadowRoot!.querySelector(".traffic > .network"),
+  ).not.toBeNull();
+  element.setConfig({
+    type: "custom:proxmox-vm-card",
+    device: "device",
+    metrics: { diskIo: false },
+  });
+  await element.updateComplete;
+  expect(element.shadowRoot!.querySelector(".disk-io")).toBeNull();
+  expect(element.shadowRoot!.querySelector(".network")).not.toBeNull();
 });

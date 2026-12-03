@@ -177,3 +177,20 @@ describe("official Proxmox adapter", () => {
     expect(model.metrics.memory).toBeUndefined();
   });
 });
+
+it("normalizes cumulative disk I/O counters, including a valid zero", () => {
+  const r = registry();
+  r.entities.push(entity("vm_diskread"), entity("vm_diskwrite"));
+  const model = normalizeVm(discoverVm(r, "vm"), {
+    ...states(),
+    "sensor.vm_diskread": state("0", "B"),
+    "sensor.vm_diskwrite": state("2", "GiB"),
+  });
+  expect(model.metrics.diskRead?.value).toBe(0);
+  expect(model.metrics.diskWrite?.value).toBe(2 * 1024 ** 3);
+  const unavailable = normalizeVm(discoverVm(r, "vm"), {
+    ...states(),
+    "sensor.vm_diskread": state("unavailable", "B"),
+  });
+  expect(unavailable.metrics.diskRead?.availability).toBe("unavailable");
+});

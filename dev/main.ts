@@ -1,3 +1,4 @@
+import "../src/index";
 import { html, render } from "lit";
 import "./ha-preview";
 import { fixtures } from "./fixtures";
@@ -14,7 +15,7 @@ function update() {
       <div class="eyebrow">Infrastructure cards / development preview</div>
       <h1>Proxmox VM Card</h1>
       <p>
-        Normalized fixture data. Six core scenarios, three layouts, no backend
+        Normalized fixture data. VM scenarios, three layouts, no backend
         connection.
       </p>
       <nav>
@@ -45,7 +46,7 @@ function update() {
               percentages = (e.target as HTMLInputElement).checked;
               update();
             }}
-          />Memory / disk percentages</label
+          />Memory percentages</label
         ><button @click=${() => document.body.classList.toggle("dark")}>
           Toggle theme
         </button>

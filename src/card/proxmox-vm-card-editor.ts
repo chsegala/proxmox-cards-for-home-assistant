@@ -111,6 +111,18 @@ export class ProxmoxVmCardEditor extends LitElement {
     }
   }
   private form(schema: FormField[]) {
+    const withoutDisks = (fields: FormField[]): FormField[] =>
+      fields
+        .filter(
+          (field) =>
+            !["disk", "diskTotal", "disk_percentage"].includes(field.name),
+        )
+        .map((field) =>
+          field.schema
+            ? { ...field, schema: withoutDisks(field.schema) }
+            : field,
+        );
+    schema = withoutDisks(schema);
     return html`<ha-form
       .hass=${this.hassValue}
       .data=${formData(this.config)}
@@ -140,7 +152,7 @@ export class ProxmoxVmCardEditor extends LitElement {
       }
       ${
         binding
-          ? (["cpu", "memory", "disk", "network"] as MetricFeature[]).map(
+          ? (["cpu", "memory", "diskIo", "network"] as MetricFeature[]).map(
               (feature) => {
                 const entities = requiredDisabled(
                   binding,
@@ -189,14 +201,18 @@ export class ProxmoxVmCardEditor extends LitElement {
                 </p>
                 <h4>Metrics and state source</h4>
                 <ul>
-                  ${overrideSchema[0]!.schema!.map(({ name }) => {
-                    const role = name as keyof typeof binding.sensors;
-                    const entity = binding.sensors[role];
-                    return html`<li>
-                      <strong>${labels[name]}</strong> —
-                      ${entityStatus(entity, this.hassValue!, !!binding.overrides[role])}${entity ? html`<br /><code>${entity.entity_id}</code>` : nothing}${role === "memory" && this.result.model?.capabilities.memory === "available" && entity?.disabled_by ? html`<br />Memory reading derived from enabled percentage and total sensors.` : nothing}
-                    </li>`;
-                  })}
+                  ${overrideSchema[0]!
+                    .schema!.filter(
+                      ({ name }) => !["disk", "diskTotal"].includes(name),
+                    )
+                    .map(({ name }) => {
+                      const role = name as keyof typeof binding.sensors;
+                      const entity = binding.sensors[role];
+                      return html`<li>
+                        <strong>${labels[name]}</strong> —
+                        ${entityStatus(entity, this.hassValue!, !!binding.overrides[role])}${entity ? html`<br /><code>${entity.entity_id}</code>` : nothing}${role === "memory" && this.result.model?.capabilities.memory === "available" && entity?.disabled_by ? html`<br />Memory reading derived from enabled percentage and total sensors.` : nothing}
+                      </li>`;
+                    })}
                 </ul>
                 <h4>Lifecycle actions</h4>
                 <ul>

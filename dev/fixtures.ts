@@ -13,6 +13,8 @@ const running: ProxmoxVmModel = {
     cpu: "available",
     memory: "available",
     disk: "available",
+    diskRead: "available",
+    diskWrite: "available",
     networkRx: "available",
     networkTx: "available",
     uptime: "available",
@@ -33,6 +35,8 @@ const running: ProxmoxVmModel = {
       unit: "bytes",
       availability: "available",
     },
+    diskRead: { value: 7.6e9, unit: "bytes", availability: "available" },
+    diskWrite: { value: 23.8e9, unit: "bytes", availability: "available" },
     networkRx: { value: 4.2 * GB, unit: "bytes", availability: "available" },
     networkTx: { value: 780e6, unit: "bytes", availability: "available" },
     uptime: {

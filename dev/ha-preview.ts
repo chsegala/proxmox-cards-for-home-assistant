@@ -1,5 +1,4 @@
 /** Development-only HA harness. Never imported by the production entry. */
-import "../src/index";
 import { ProxmoxVmCard } from "../src/card/proxmox-vm-card";
 import type { VmCardConfig } from "../src/card/config";
 import { fixtures } from "./fixtures";

@@ -191,7 +191,7 @@ export class ProxmoxVmCard extends LitElement {
   }
   getCardSize(): number {
     return this.config?.layout === "compact"
-      ? 3
+      ? 2
       : this.config?.layout === "detailed"
         ? 6
         : 5;
@@ -240,7 +240,7 @@ export class ProxmoxVmCard extends LitElement {
         ${available && showPercentage && key !== "cpu" && percentage !== undefined && ["memory", "disk"].includes(key) ? html`<span class="percentage">${formatPercentage(percentage)}</span>` : nothing}
       </div>
       <div class="value">
-        ${available ? (key === "cpu" ? formatPercentage(value) : html`${key === "memory" ? formatMemory(value) : formatBytes(value)}${metric.total !== undefined ? html`<span class="total"> / ${key === "memory" ? formatMemory(metric.total) : formatBytes(metric.total)}</span>` : nothing}`) : "Unavailable"}
+        ${available ? (key === "cpu" ? formatPercentage(value) : html`${key === "memory" ? formatMemory(value) : formatBytes(value)}${metric.total !== undefined ? html`<span class="total"> / ${key === "memory" ? formatMemory(metric.total) : formatBytes(metric.total)}</span>` : nothing}`) : key === "disk" ? html`Unavailable${metric.total !== undefined && metric.total > 0 ? html`<span class="total"> · ${formatBytes(metric.total)} capacity</span>` : nothing}` : "Unavailable"}
       </div>
       ${available && showBar && percentage !== undefined && ["cpu", "memory", "disk"].includes(key) ? html`<progress max="100" value=${Math.min(100, Math.max(0, percentage))} aria-label=${`${label} utilization`}></progress>` : nothing}
       ${!available && showBar && ["cpu", "memory", "disk"].includes(key) ? html`<div class="unavailable-bar" role="img" aria-label=${`${label} utilization unavailable`}></div>` : nothing}
@@ -393,28 +393,69 @@ export class ProxmoxVmCard extends LitElement {
       ${model.state === "unavailable" ? html`<p class="notice" role="status">VM unavailable. Current readings cannot be retrieved.</p>` : nothing}
       ${
         showMetrics &&
-        ["cpu", "memory", "disk"].some(
+        ["cpu", "memory"].some(
           (key) =>
             this.config?.metrics?.[key as "cpu" | "memory" | "disk"] !==
               false && metricFor(model, key as "cpu" | "memory" | "disk"),
         )
           ? html`<div class="metrics">
-              ${this.metric("cpu", "CPU")}${this.metric("memory", "Memory")}${this.metric("disk", "Disk")}
+              ${this.metric("cpu", "CPU")}${this.metric("memory", "Memory")}
             </div>`
           : nothing
       }
-      ${
-        showMetrics &&
-        this.config?.metrics?.network !== false &&
-        (metricFor(model, "networkRx") || metricFor(model, "networkTx"))
-          ? html`<section class="network">
-              <h3>Network <span>· cumulative totals</span></h3>
-              <div class="network-values">
-                ${this.metric("networkRx", "↓ Received")}${this.metric("networkTx", "↑ Sent")}
-              </div>
-            </section>`
-          : nothing
-      }
+      <div class="traffic">
+        ${
+          showMetrics &&
+          this.config?.metrics?.network !== false &&
+          (metricFor(model, "networkRx") || metricFor(model, "networkTx"))
+            ? html`<section class="network" title="Cumulative network totals">
+                <h3>Network</h3>
+                ${(
+                  [
+                    ["networkRx", "↓", "Received"],
+                    ["networkTx", "↑", "Sent"],
+                  ] as const
+                ).map(([key, arrow, label]) => {
+                  const metric = metricFor(model, key);
+                  if (!metric) return nothing;
+                  return html`<span
+                    class="network-total"
+                    aria-label=${`${label}, cumulative total`}
+                    ><span aria-hidden="true">${arrow}</span>
+                    ${metric.availability === "available" && metric.value !== null ? formatBytes(metric.value) : "Unavailable"}</span
+                  >`;
+                })}
+              </section>`
+            : nothing
+        }
+        ${
+          showMetrics &&
+          this.config?.metrics?.diskIo !== false &&
+          (metricFor(model, "diskRead") || metricFor(model, "diskWrite"))
+            ? html`<section
+                class="disk-io"
+                title="Cumulative disk I/O totals across all VM disks"
+              >
+                <h3>Disk I/O</h3>
+                ${(
+                  [
+                    ["diskRead", "↓", "Read"],
+                    ["diskWrite", "↑", "Written"],
+                  ] as const
+                ).map(([key, arrow, label]) => {
+                  const metric = metricFor(model, key);
+                  if (!metric) return nothing;
+                  return html`<span
+                    class="network-total"
+                    aria-label=${`${label}, cumulative total`}
+                    ><span aria-hidden="true">${arrow}</span>
+                    ${metric.availability === "available" && metric.value !== null ? formatBytes(metric.value) : "Unavailable"}</span
+                  >`;
+                })}
+              </section>`
+            : nothing
+        }
+      </div>
       ${
         layout === "detailed"
           ? html`<dl>
@@ -447,7 +488,7 @@ export class ProxmoxVmCard extends LitElement {
                     : nothing
                 }
               </div>
-              ${this.actionResult.error ? html`<small class="preview" role="alert">Last occurred error: ${this.actionResult.error}</small>` : this.config?.show_action_status === false ? nothing : this.usesHomeAssistant ? html`<small class="preview" role="status">${this.actionResult.message ?? "Lifecycle controls"}</small>` : html`<small class="preview">Lifecycle controls · preview only</small>`}
+              ${this.actionResult.error ? html`<small class="preview" role="alert">Last occurred error: ${this.actionResult.error}</small>` : this.config?.show_action_status === false || (layout === "compact" && !this.actionResult.message) ? nothing : this.usesHomeAssistant ? html`<small class="preview" role="status">${this.actionResult.message ?? "Lifecycle controls"}</small>` : html`<small class="preview">Lifecycle controls · preview only</small>`}
             </footer>`
           : nothing
       }
@@ -582,8 +623,8 @@ export class ProxmoxVmCard extends LitElement {
       margin: 0 0 9px;
     }
     .metrics {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 22px 16px;
       margin: 26px 0;
     }
@@ -597,8 +638,7 @@ export class ProxmoxVmCard extends LitElement {
       white-space: nowrap;
     }
     .metrics .metric {
-      flex: 1 0 auto;
-      width: max-content;
+      width: 100%;
       max-width: 100%;
     }
     .value {
@@ -654,27 +694,30 @@ export class ProxmoxVmCard extends LitElement {
       background: var(--divider-color, #dce3ea);
     }
 
-    .network {
-      border-top: 1px solid var(--divider-color, #dce3ea);
-      padding-top: 18px;
-    }
-    .network h3 span {
-      letter-spacing: 0;
-      text-transform: none;
-      font-weight: 400;
-    }
-    .network-values {
+    .traffic {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
     }
-    .network .value {
-      font-size: 16px;
+    .traffic:not(:has(> section)) {
+      display: none;
     }
-    .network .metric h3 {
-      font-size: 11px;
-      letter-spacing: 0;
-      text-transform: none;
+    :is(.network, .disk-io) {
+      display: flex;
+      align-content: start;
+      flex-wrap: wrap;
+      min-width: 0;
+      gap: 5px 8px;
+    }
+    :is(.network, .disk-io) h3 {
+      flex-basis: 100%;
+      margin: 0 0 4px;
+    }
+    .network-total {
+      white-space: nowrap;
+      font-size: 15px;
+      font-weight: 600;
     }
     footer {
       margin-top: 20px;
@@ -775,25 +818,111 @@ export class ProxmoxVmCard extends LitElement {
       overflow-wrap: normal;
     }
     .compact {
-      padding: 16px;
+      padding: 12px 14px;
+    }
+    .compact header {
+      gap: 8px;
+      flex-wrap: nowrap;
+      margin-bottom: 10px;
+    }
+    .compact .icon {
+      display: none;
+    }
+    .compact h2 {
+      font-size: 16px;
+    }
+    .compact .identity p {
+      font-size: 11px;
+      margin-top: 0;
+    }
+    .compact .status {
+      font-size: 12px;
+      white-space: nowrap;
     }
     .compact .metrics {
-      margin: 18px 0;
-      gap: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: 0;
+      gap: 8px;
     }
-    .compact .network {
-      padding-top: 12px;
+    .compact .metric {
+      display: flex;
+      flex-direction: column;
+      align-items: baseline;
+      gap: 0 8px;
+      width: 100%;
+    }
+    .compact .metric-heading {
+      margin: 0;
+      justify-content: space-between;
+      width: 100%;
+      min-width: 0;
+    }
+    .compact .metric h3 {
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      overflow-wrap: anywhere;
+    }
+    .compact .value {
+      font-size: 15px;
+      line-height: 1.4;
+      margin: 0;
+    }
+    .compact .total,
+    .compact .percentage {
+      font-size: 11px;
+    }
+    .compact progress,
+    .compact .unavailable-bar {
+      grid-column: 1 / -1;
+      height: 3px;
+      margin-top: 4px;
+    }
+    .compact .traffic {
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .compact :is(.network, .disk-io) {
+      gap: 4px 8px;
+    }
+    .compact :is(.network, .disk-io) h3 {
+      font-size: 10px;
+      letter-spacing: 0.5px;
+    }
+    .compact .network-total {
+      font-size: 13px;
     }
     .compact footer {
-      margin-top: 12px;
-      padding-top: 12px;
+      margin-top: 8px;
+      padding-top: 8px;
     }
-    .detailed .metrics {
+    .compact .actions {
+      gap: 8px;
+    }
+    .compact .actions > button,
+    .compact .actions summary {
+      min-height: 34px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .compact .preview {
+      padding-top: 4px;
+      font-size: 11px;
+    }
+    .detailed .metrics,
+    .detailed .traffic {
       gap: 24px;
     }
     @media (max-width: 350px) {
       ha-card {
         padding: 16px;
+      }
+      ha-card.compact {
+        padding: 12px 14px;
+      }
+      .compact .status {
+        flex-basis: auto;
+        padding-left: 0;
       }
       .status {
         flex-basis: 100%;

@@ -13,7 +13,14 @@ export interface VmIdentity {
 export type VmState = InfrastructureState;
 export type VmMetric = Metric;
 export type VmMetricKey =
-  "cpu" | "memory" | "disk" | "networkRx" | "networkTx" | "uptime";
+  | "cpu"
+  | "memory"
+  | "disk"
+  | "networkRx"
+  | "networkTx"
+  | "diskRead"
+  | "diskWrite"
+  | "uptime";
 export type VmMetrics = Partial<Record<VmMetricKey, VmMetric>>;
 export type VmAction = LifecycleAction;
 export interface ProxmoxVmModel {

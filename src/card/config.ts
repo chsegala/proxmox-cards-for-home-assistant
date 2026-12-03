@@ -4,12 +4,19 @@ import {
   type LifecycleActionId,
 } from "../infrastructure/model";
 import { entityRoles, type EntityOverrides } from "../proxmox/official-adapter";
+// Accepted for compatibility with saved cards; disk settings are ignored.
+interface FilesystemSelection {
+  mountpoint: string;
+  disk: string;
+  diskTotal: string;
+}
 export type Layout = "compact" | "standard" | "detailed";
 export interface VmCardConfig {
   type: "custom:proxmox-vm-card";
   device: string;
   layout?: Layout;
   entities?: EntityOverrides;
+  filesystems?: FilesystemSelection[];
   progress_bars?: boolean | Partial<Record<"cpu" | "memory" | "disk", boolean>>;
   memory_percentage?: boolean;
   disk_percentage?: boolean;
@@ -20,7 +27,9 @@ export interface VmCardConfig {
   tap_action?: CardAction;
   hold_action?: CardAction;
   double_tap_action?: CardAction;
-  metrics?: Partial<Record<"cpu" | "memory" | "disk" | "network", boolean>>;
+  metrics?: Partial<
+    Record<"cpu" | "memory" | "disk" | "diskIo" | "network", boolean>
+  >;
   actions?: Partial<Record<LifecycleActionId, boolean>>;
   confirm?: LifecycleActionId[];
 }
@@ -51,6 +60,7 @@ export function validateConfig(config: VmCardConfig, allowSetup = false): void {
     "device",
     "layout",
     "entities",
+    "filesystems",
     "progress_bars",
     "memory_percentage",
     "disk_percentage",
@@ -104,10 +114,29 @@ export function validateConfig(config: VmCardConfig, allowSetup = false): void {
     throw new Error(
       "Entity overrides must map supported roles to sensor entity IDs.",
     );
+  if (
+    config.filesystems !== undefined &&
+    (!Array.isArray(config.filesystems) ||
+      config.filesystems.some(
+        (f) =>
+          !f ||
+          typeof f.mountpoint !== "string" ||
+          !f.mountpoint ||
+          typeof f.disk !== "string" ||
+          !f.disk.startsWith("sensor.") ||
+          typeof f.diskTotal !== "string" ||
+          !f.diskTotal.startsWith("sensor."),
+      ) ||
+      new Set(config.filesystems.map((f) => f.mountpoint)).size !==
+        config.filesystems.length)
+  )
+    throw new Error(
+      "Filesystems must have unique mountpoints and used/capacity sensor IDs.",
+    );
   if (config.title !== undefined && typeof config.title !== "string")
     throw new Error("Title must be a string.");
   for (const [field, keys] of [
-    ["metrics", ["cpu", "memory", "disk", "network"]],
+    ["metrics", ["cpu", "memory", "disk", "diskIo", "network"]],
     ["actions", Object.keys(defaultConfirmations)],
   ] as const) {
     const value = config[field];

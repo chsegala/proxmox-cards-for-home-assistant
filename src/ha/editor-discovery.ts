@@ -17,7 +17,7 @@ export function entityStatus(
     return "unavailable";
   return overridden ? "overridden" : "available";
 }
-export type MetricFeature = "cpu" | "memory" | "disk" | "network";
+export type MetricFeature = "cpu" | "memory" | "disk" | "diskIo" | "network";
 /** Only dependencies exercised by a desired feature are proposed. Memory can use its existing derived path. */
 export function requiredDisabled(
   binding: VmBinding,
@@ -26,13 +26,15 @@ export function requiredDisabled(
 ): EntityEntry[] {
   if (config.metrics?.[feature] === false) return [];
   let roles: EntityRole[] =
-    feature === "network"
-      ? ["networkRx", "networkTx"]
-      : feature === "disk"
-        ? ["disk", "diskTotal"]
-        : feature === "cpu"
-          ? ["cpu"]
-          : ["memory", "memoryTotal"];
+    feature === "diskIo"
+      ? ["diskRead", "diskWrite"]
+      : feature === "network"
+        ? ["networkRx", "networkTx"]
+        : feature === "disk"
+          ? ["disk", "diskTotal"]
+          : feature === "cpu"
+            ? ["cpu"]
+            : ["memory", "memoryTotal"];
   if (
     feature === "memory" &&
     !binding.overrides.memory &&

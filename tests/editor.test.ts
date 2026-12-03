@@ -259,7 +259,7 @@ it("refreshes discovery after an explicit enable operation", async () => {
   await editor.updateComplete;
   const before = reads.mock.calls.length;
   [...editor.shadowRoot!.querySelectorAll("button")]
-    .find((b) => b.textContent?.includes("Enable disk"))!
+    .find((b) => b.textContent?.includes("Enable network"))!
     .click();
   await flush();
   await editor.updateComplete;
@@ -282,4 +282,25 @@ it("uses the minimal memory dependency path, preserving explicit raw overrides",
   expect(
     requiredDisabled(binding, config, "memory").map((e) => e.entity_id),
   ).toEqual(["sensor.vm_memory", "sensor.vm_max_memory"]);
+});
+
+it("omits disk controls, overrides and setup prompts", async () => {
+  const { hass } = setup();
+  const editor = document.createElement(
+    "proxmox-vm-card-editor",
+  ) as ProxmoxVmCardEditor;
+  editor.setConfig(config);
+  editor.hass = hass;
+  document.body.append(editor);
+  await flush();
+  await editor.updateComplete;
+  expect(editor.shadowRoot!.textContent).not.toContain("Disks");
+  expect(editor.shadowRoot!.textContent).not.toContain("Enable disk");
+  for (const form of editor.shadowRoot!.querySelectorAll("ha-form")) {
+    const schema = JSON.stringify(
+      (form as HTMLElement & { schema: unknown }).schema,
+    );
+    expect(schema).not.toContain('"disk"');
+    expect(schema).not.toContain('"diskTotal"');
+  }
 });

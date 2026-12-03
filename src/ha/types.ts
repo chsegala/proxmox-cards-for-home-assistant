@@ -17,7 +17,7 @@ export interface HomeAssistant {
   connection: HaConnection;
   callWS<T>(
     message:
-      | { type: string }
+      | { type: string; device_id?: string; mountpoint?: string }
       | {
           type: "config/entity_registry/update";
           entity_id: string;

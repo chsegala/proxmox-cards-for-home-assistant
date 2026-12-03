@@ -9,7 +9,7 @@ Local-first: Home Assistant remains the backend. The card has no cloud backend o
 ## Features
 
 - Device-first configuration and automatic official-integration discovery.
-- CPU, RAM, disk, cumulative network totals and running uptime.
+- CPU, guest RAM, cumulative network and disk I/O totals and running uptime.
 - Compact, standard and detailed layouts; responsive sizing and HA light/dark themes.
 - Start, Shutdown, Reboot, Suspend, Resume and separate Force Stop controls, subject to HA capability/state/permissions.
 - Configurable confirmations, metric/action visibility and tap/hold/double-tap actions.
@@ -98,9 +98,9 @@ state_accent: true
 metrics:
   network: false
 progress_bars:
-  disk: false
+  cpu: true
+  memory: true
 memory_percentage: true
-disk_percentage: true
 actions:
   suspend: false
 show_action_status: false
@@ -118,15 +118,15 @@ double_tap_action:
   action: none
 ```
 
-Omitted settings preserve product defaults. Metrics/actions default visible where discovered and usable. CPU always shows a percentage. Bars and memory/disk percentages default on. `progress_bars` also accepts a boolean. `confirm: []` removes confirmations; Start/Resume can be added. Force Stop remains in overflow. Errors remain visible even when ordinary action feedback is hidden.
+Omitted settings preserve product defaults. Metrics/actions default visible where discovered and usable. CPU always shows a percentage. Bars and memory percentages default on. `progress_bars` also accepts a boolean. `confirm: []` removes confirmations; Start/Resume can be added. Force Stop remains in overflow. Errors remain visible even when ordinary action feedback is hidden.
 
 Tap defaults to VM status More info (CPU as fallback); hold/double tap default to None. Gesture actions include navigation, URL, HA action/service, toggle and custom DOM events. Service actions execute with the current HA user's permissions; their confirmations are independent of lifecycle policy. Lifecycle controls do not trigger surface gestures.
 
-**Advanced** exposes discovered IDs/statuses and optional `entities` sensor overrides for CPU, memory/total/percentage, disk/total, network RX/TX, uptime and status. Overrides must belong to the selected official VM device. Clearing an override restores automatic discovery.
+**Advanced** exposes discovered IDs/statuses and optional `entities` sensor overrides for CPU, memory/total/percentage, network RX/TX, uptime and status. Overrides must belong to the selected official VM device. Clearing an override restores automatic discovery.
 
 When a configured metric requires disabled entities, the editor lists exactly what is needed. Only an explicit administrator click enables them. Partial/permission failures are shown; HA reloads can temporarily make readings unavailable. No values are fabricated during reload. Raw memory can be derived from enabled percentage and total sensors when raw usage is absent/disabled.
 
-Network readings are decimal SI cumulative totals, not throughput. Actual disk semantics depend on HA's integration readings; the card does not query guest filesystems.
+Network readings are decimal SI cumulative totals, not throughput.
 
 ## Architecture
 
@@ -176,3 +176,13 @@ Deferred: Node/LXC/Storage/Cluster cards, history, throughput, backups and snaps
 Repository code, foundation, adapters, editor, harness and tooling are licensed under [Apache-2.0](LICENSE). Third-party dependencies retain their own licenses. npm publication stays disabled (`private: true`).
 
 This project is an independent community project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH or the Home Assistant project.
+
+Filesystem capacity and used space are not displayed. Legacy filesystem settings in saved cards are accepted and ignored. No filesystem helper is required.
+
+Disk I/O shows cumulative bytes read (↓) and written (↑) across all disks in the VM. These are totals, not transfer rates or filesystem usage. Network and Disk I/O occupy two columns below CPU and memory. Both standard and compact layouts use two columns; compact keeps smaller padding and fonts.
+
+Disk I/O appears only when read/write sensors are available. Set `metrics.diskIo: false` to hide it. The stock official Proxmox integration does not currently expose these counters. This installation adds `vm_diskread` and `vm_diskwrite` through the reviewed local override using `tools/disk-io/install.py`. Run that installer inside HA with `python3 install.py --install`, then restart HA. It creates backups and requires the compatible local override; this is not required to use the card's other metrics.
+
+Compact mode uses smaller spacing, text, and lifecycle controls.
+
+When replacing a deployed card bundle manually, change the version query in its dashboard resource URL (for example, `?v=<bundle-hash>`). Replacing the file alone can leave browsers using an older cached editor.
